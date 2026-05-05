@@ -5,6 +5,7 @@ import (
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
 	"github.com/itujun/project-management/utils"
+	"github.com/jinzhu/copier"
 )
 
 type UserController struct {
@@ -26,5 +27,8 @@ func (c *UserController) Register(ctx *fiber.Ctx) error {
 		return utils.BadRequestResponse(ctx, "Gagal Membuat User", err.Error())
 	}
 
-	return utils.SuccessResponse(ctx, "Berhasil Membuat User", user)
+	var userResp models.UserResponse
+	_ = copier.Copy(&userResp, &user)
+
+	return utils.SuccessResponse(ctx, "Berhasil Membuat User", userResp)
 }
