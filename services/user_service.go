@@ -12,6 +12,8 @@ import (
 type UserService interface {
 	RegisterUser(user *models.User) error
 	LoginUser(email, password string) (*models.User, error)
+	GetByID(id uint) (*models.User, error)
+	GetByPublicID(publicId string) (*models.User, error)
 }
 
 type userService struct {
@@ -59,4 +61,11 @@ func (s *userService) LoginUser(email, password string) (*models.User, error) {
 	}
 
 	return user, nil
+}
+
+func (s *userService) GetByID(id uint) (*models.User, error) {
+	return s.repo.FindByID(id)
+}
+func (s *userService) GetByPublicID(publicId string) (*models.User, error) {
+	return s.repo.FindByPublicID(publicId)
 }

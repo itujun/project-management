@@ -59,3 +59,19 @@ func (c *UserController) Login(ctx *fiber.Ctx) error {
 		"user":          userResp,
 	})
 }
+
+func (c *UserController) GetUser(ctx *fiber.Ctx) error {
+	id := ctx.Params("id")
+	user, err := c.service.GetByPublicID(id)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "User Not Found", err.Error())
+	}
+
+	var userResp models.UserResponse
+	err = copier.Copy(&userResp, &user)
+	if err != nil {
+		return utils.BadRequestResponse(ctx, "Intrnal Server Error", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "User Found", userResp)
+}
