@@ -10,6 +10,8 @@ import (
 
 type BoardService interface {
 	CreateBoard(board *models.Board) error
+	UpdateBoard(board *models.Board) error
+	GetBoardByPublicID(id string) (*models.Board, error)
 }
 
 type boardservice struct {
@@ -30,4 +32,11 @@ func (s *boardservice) CreateBoard(board *models.Board) error {
 	board.OwnerID = user.InternalID
 
 	return s.boardRepo.Create(board)
+}
+
+func (s *boardservice) UpdateBoard(board *models.Board) error {
+	return s.boardRepo.Update(board)
+}
+func (s *boardservice) GetBoardByPublicID(id string) (*models.Board, error) {
+	return s.boardRepo.FindByPublicID(id)
 }

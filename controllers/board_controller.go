@@ -41,3 +41,31 @@ func (c *BoardController) CreateBoard(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil Membuat Board", board)
 }
+
+func (c *BoardController) UpdateBoard(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id")
+	board := new(models.Board)
+
+	if err := ctx.BodyParser(board); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal Parsing Data", err.Error())
+	}
+	if _, err := uuid.Parse(publicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+
+	existingBoard, err := c.service.GetBoardByPublicID(publicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "Board Not Found", err.Error())
+	}
+	board.InternalID = existingBoard.InternalID
+	board.PublicID = existingBoard.PublicID
+	board.OwnerID = existingBoard.OwnerID
+	board.OwnerPublicID = existingBoard.OwnerPublicID
+	board.CreatedAt = existingBoard.CreatedAt
+
+	if err := c.service.UpdateBoard(board); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal Update Board", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil Update Board", board)
+}
