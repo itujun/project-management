@@ -14,6 +14,7 @@ type UserRepository interface {
 	FindByID(id uint) (*models.User, error)
 	FindByPublicID(publicId string) (*models.User, error)
 	FindAllPagination(filter, sort string, limit, ofset int) ([]models.User, int64, error)
+	Update(user *models.User) error
 }
 
 // Implementasi UserRepository
@@ -84,4 +85,11 @@ func (r *userRepository) FindAllPagination(filter, sort string, limit, ofset int
 
 	err := db.Limit(limit).Offset(ofset).Find(&users).Error
 	return users, total, err
+}
+
+func (r *userRepository) Update(user *models.User) error {
+	return config.DB.Model(&models.User{}).
+		Where("public_id = ?", user.PublicID).Updates(map[string]interface{}{
+		"name": user.Name,
+	}).Error
 }

@@ -100,3 +100,12 @@ func NotFoundPaginationResponse(c *fiber.Ctx, message string, data interface{}, 
 		Meta:         meta,
 	})
 }
+
+func InternalServerErrorResponse(c *fiber.Ctx, message string, err string) error {
+	return c.Status(fiber.StatusInternalServerError).JSON(ResponsePaginated{
+		Status:       "Internal Server Error",
+		ResponseCode: fiber.StatusInternalServerError,
+		Message:      message,
+		Error:        err,
+	})
+}

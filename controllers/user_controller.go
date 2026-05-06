@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
 	"github.com/itujun/project-management/utils"
@@ -111,4 +112,37 @@ func (c *UserController) GetUserPagination(ctx *fiber.Ctx) error {
 	}
 
 	return utils.SuccessPaginationResponse(ctx, "User Found", userResp, meta)
+}
+
+func (c *UserController) UpdateUser(ctx *fiber.Ctx) error {
+	id := ctx.Params("id")
+
+	// parsing dari uuid ke string
+	publicID, err := uuid.Parse(id)
+	if err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+
+	var user models.User
+	if err := ctx.BodyParser(&user); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal Parsing Data", err.Error())
+	}
+	user.PublicID = publicID
+
+	if err := c.service.UpdateUser(&user); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal Update User", err.Error())
+	}
+
+	userUpdated, err := c.service.GetByPublicID(id)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "User Not Found", err.Error())
+	}
+
+	var userResp models.UserResponse
+	err = copier.Copy(&userResp, &userUpdated)
+	if err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Error Copy Data", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil Update Data", userResp)
 }
