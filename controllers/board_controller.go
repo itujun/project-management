@@ -2,6 +2,8 @@ package controllers
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
 	"github.com/itujun/project-management/utils"
@@ -16,11 +18,22 @@ func NewBoardController(s services.BoardService) *BoardController {
 }
 
 func (c *BoardController) CreateBoard(ctx *fiber.Ctx) error {
-	board := new(models.Board) // variabel penampung board
+	var userID uuid.UUID
+	var err error
+
+	board := new(models.Board)              // variabel penampung board
+	user := ctx.Locals("user").(*jwt.Token) // ambil context user
+	claims := user.Claims.(jwt.MapClaims)
 
 	if err := ctx.BodyParser(board); err != nil {
 		return utils.BadRequestResponse(ctx, "Gagal Parsing Data", err.Error())
 	}
+
+	userID, err = uuid.Parse(claims["pub_id"].(string))
+	if err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+	board.OwnerPublicID = userID
 
 	if err := c.service.CreateBoard(board); err != nil {
 		return utils.BadRequestResponse(ctx, "Gagal Membuat Board", err.Error())
