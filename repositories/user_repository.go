@@ -1,6 +1,8 @@
 package repositories
 
 import (
+	"strings"
+
 	"github.com/itujun/project-management/config"
 	"github.com/itujun/project-management/models"
 )
@@ -41,4 +43,44 @@ func (r *userRepository) FindByPublicID(publicId string) (*models.User, error) {
 	var user models.User
 	err := config.DB.Where("public_id = ?", publicId).First(&user).Error
 	return &user, err
+}
+
+func (r *userRepository) FindAllPagination(filter, sort string, limit, ofset int) ([]models.User, int64, error) {
+	var users []models.User
+	var total int64
+
+	db := config.DB.Model(&models.User{})
+
+	// filtering
+	if filter != "" {
+		filterPattern := "%" + filter + "%"
+		db = db.Where("name ilike ? OR email ilike ?", filterPattern, filterPattern)
+	}
+
+	// count total data
+	if err := db.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// sorting
+	if sort != "" {
+		// Misalnya sort = name, maka (ASC ascending),
+		// sort = -name, maka (DESC descending)
+		if sort == "-id" {
+			sort = "-internal_id"
+		} else {
+			sort = "internal_id"
+		}
+
+		if strings.HasPrefix(sort, "-") {
+			sort = strings.TrimPrefix(sort, "-") + " DESC"
+		} else {
+			sort += " ASC"
+		}
+
+		db = db.Order(sort)
+	}
+
+	err := db.Limit(limit).Offset(ofset).Find(&users).Error
+	return users, total, err
 }
