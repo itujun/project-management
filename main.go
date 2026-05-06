@@ -21,12 +21,18 @@ func main() {
 
 	app := fiber.New()
 
+	// user
 	userRepo := repositories.NewUserRepository()
 	userService := services.NewUserService(userRepo)
 	userController := controllers.NewUserController(userService)
 
+	// board
+	boardRepo := repositories.NewBoardRepository()
+	boardService := services.NewBoardService(boardRepo, userRepo)
+	boardController := controllers.NewBoardController(boardService)
+
 	// routes
-	routes.Setup(app, userController)
+	routes.Setup(app, userController, boardController)
 
 	port := config.AppConfig.AppPort
 	log.Println("Server is running on port :", port)
