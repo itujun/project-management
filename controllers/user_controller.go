@@ -32,3 +32,30 @@ func (c *UserController) Register(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil Membuat User", userResp)
 }
+
+func (c *UserController) Login(ctx *fiber.Ctx) error {
+	var body struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := ctx.BodyParser(&body); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid Request", err.Error())
+	}
+
+	user, err := c.service.LoginUser(body.Email, body.Password)
+	if err != nil {
+		return utils.UnauthorizedResponse(ctx, "Login Failed", err.Error())
+	}
+
+	token, _ := utils.GenerateJWTToken(user.InternalID, user.Role, user.Email, user.PublicID)
+	refreshToken, _ := utils.GenerateJWTRefreshToken(user.InternalID)
+
+	var userResp models.UserResponse
+	_ = copier.Copy(&userResp, &user)
+
+	return utils.SuccessResponse(ctx, "Login Success", fiber.Map{
+		"access_token":  token,
+		"refresh_token": refreshToken,
+		"user":          userResp,
+	})
+}

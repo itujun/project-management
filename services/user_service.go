@@ -11,6 +11,7 @@ import (
 
 type UserService interface {
 	RegisterUser(user *models.User) error
+	LoginUser(email, password string) (*models.User, error)
 }
 
 type userService struct {
@@ -45,4 +46,17 @@ func (s *userService) RegisterUser(user *models.User) error {
 
 	// create user
 	return s.repo.CreateUser(user)
+}
+
+func (s *userService) LoginUser(email, password string) (*models.User, error) {
+	user, err := s.repo.FindUserByEmail(email)
+	if err != nil {
+		return nil, errors.New("invalid credential")
+	}
+
+	if !utils.CheckPasswordHash(password, user.Password) {
+		return nil, errors.New("invalid credential")
+	}
+
+	return user, nil
 }

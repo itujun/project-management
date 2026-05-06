@@ -53,3 +53,12 @@ func NotFoundResponse(c *fiber.Ctx, message string, err string) error {
 		Error:        err,
 	})
 }
+
+func UnauthorizedResponse(c *fiber.Ctx, message string, err string) error {
+	return c.Status(fiber.StatusUnauthorized).JSON(Response{
+		Status:       "Error Unauthorized",
+		ResponseCode: fiber.StatusUnauthorized,
+		Message:      message,
+		Error:        err,
+	})
+}

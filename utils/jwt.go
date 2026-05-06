@@ -25,4 +25,16 @@ func GenerateJWTToken(userID int64, role, email string, publicID uuid.UUID) (str
 	return token.SignedString([]byte(secret))
 }
 
-//generate refresh token
+// generate refresh token
+func GenerateJWTRefreshToken(userID int64) (string, error) {
+	secret := config.AppConfig.JWTSecret
+	duration, _ := time.ParseDuration(config.AppConfig.JWTRefreshToken)
+
+	claims := jwt.MapClaims{
+		"user_id": userID,
+		"exp":     time.Now().Add(duration).Unix(),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString([]byte(secret))
+}
