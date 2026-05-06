@@ -15,6 +15,7 @@ type UserRepository interface {
 	FindByPublicID(publicId string) (*models.User, error)
 	FindAllPagination(filter, sort string, limit, ofset int) ([]models.User, int64, error)
 	Update(user *models.User) error
+	Delete(id uint) error
 }
 
 // Implementasi UserRepository
@@ -92,4 +93,8 @@ func (r *userRepository) Update(user *models.User) error {
 		Where("public_id = ?", user.PublicID).Updates(map[string]interface{}{
 		"name": user.Name,
 	}).Error
+}
+
+func (r *userRepository) Delete(id uint) error {
+	return config.DB.Delete(&models.User{}, id).Error
 }

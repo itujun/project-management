@@ -16,6 +16,7 @@ type UserService interface {
 	GetByPublicID(publicId string) (*models.User, error)
 	GetAllPagination(filter, sort string, limit, ofset int) ([]models.User, int64, error)
 	UpdateUser(user *models.User) error
+	DeleteUser(id uint) error
 }
 
 type userService struct {
@@ -78,4 +79,8 @@ func (s *userService) GetAllPagination(filter, sort string, limit, ofset int) ([
 
 func (s *userService) UpdateUser(user *models.User) error {
 	return s.repo.Update(user)
+}
+
+func (s *userService) DeleteUser(id uint) error {
+	return s.repo.Delete(id)
 }

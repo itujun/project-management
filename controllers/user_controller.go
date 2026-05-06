@@ -146,3 +146,13 @@ func (c *UserController) UpdateUser(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil Update Data", userResp)
 }
+
+func (c *UserController) DeleteUser(ctx *fiber.Ctx) error {
+	id, _ := strconv.Atoi(ctx.Params("id"))
+
+	if err := c.service.DeleteUser(uint(id)); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal Delete User", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil Delete User", nil)
+}
