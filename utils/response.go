@@ -18,6 +18,24 @@ type Response struct {
 	Error        string      `json:"error,omitempty"`
 }
 
+type ResponsePaginated struct {
+	Status       string         `json:"status"`
+	ResponseCode int            `json:"response_code"`
+	Message      string         `json:"message,omitempty"`
+	Data         interface{}    `json:"data,omitempty"`
+	Error        string         `json:"error,omitempty"`
+	Meta         PaginationMeta `json:"meta"`
+}
+
+type PaginationMeta struct {
+	Page      int    `json:"page" example:"1"`
+	Limit     int    `json:"limit" example:"10"`
+	Total     int    `json:"total" example:"100"`
+	TotalPage int    `json:"total_pages" example:"10"`
+	Filter    string `json:"filter" example:"name=jun"`
+	Sort      string `json:"sort" example:"-id"`
+}
+
 func SuccessResponse(c *fiber.Ctx, message string, data interface{}) error {
 	return c.Status(fiber.StatusOK).JSON(Response{
 		Status:       "Success",
@@ -60,5 +78,25 @@ func UnauthorizedResponse(c *fiber.Ctx, message string, err string) error {
 		ResponseCode: fiber.StatusUnauthorized,
 		Message:      message,
 		Error:        err,
+	})
+}
+
+func SuccessPaginationResponse(c *fiber.Ctx, message string, data interface{}, meta PaginationMeta) error {
+	return c.Status(fiber.StatusOK).JSON(ResponsePaginated{
+		Status:       "Success",
+		ResponseCode: fiber.StatusOK,
+		Message:      message,
+		Data:         data,
+		Meta:         meta,
+	})
+}
+
+func NotFoundPaginationResponse(c *fiber.Ctx, message string, data interface{}, meta PaginationMeta) error {
+	return c.Status(fiber.StatusNotFound).JSON(ResponsePaginated{
+		Status:       "Not Found",
+		ResponseCode: fiber.StatusNotFound,
+		Message:      message,
+		Data:         data,
+		Meta:         meta,
 	})
 }

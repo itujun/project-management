@@ -13,6 +13,7 @@ type UserRepository interface {
 	FindUserByEmail(email string) (*models.User, error)
 	FindByID(id uint) (*models.User, error)
 	FindByPublicID(publicId string) (*models.User, error)
+	FindAllPagination(filter, sort string, limit, ofset int) ([]models.User, int64, error)
 }
 
 // Implementasi UserRepository

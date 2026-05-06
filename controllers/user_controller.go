@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"math"
+	"strconv"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
@@ -74,4 +77,38 @@ func (c *UserController) GetUser(ctx *fiber.Ctx) error {
 	}
 
 	return utils.SuccessResponse(ctx, "User Found", userResp)
+}
+
+func (c *UserController) GetUserPagination(ctx *fiber.Ctx) error {
+	// contoh url: /users/page?page=1&limit=10&sort=-id&filter=jun
+
+	// variabel penampung query parameter
+	page, _ := strconv.Atoi(ctx.Query("page", "1"))    // default page = 1
+	limit, _ := strconv.Atoi(ctx.Query("limit", "10")) // default limit = 10
+	offset := (page - 1) * limit
+	filter := ctx.Query("filter", "") // default filter = ""
+	sort := ctx.Query("sort", "")     // default sort = ""
+
+	users, total, err := c.service.GetAllPagination(filter, sort, limit, offset)
+	if err != nil {
+		return utils.BadRequestResponse(ctx, "Failed to get users", err.Error())
+	}
+
+	var userResp []models.UserResponse
+	_ = copier.Copy(&userResp, &users)
+
+	meta := utils.PaginationMeta{
+		Page:      page,
+		Limit:     limit,
+		Total:     int(total),
+		TotalPage: int(math.Ceil(float64(total) / float64(limit))),
+		Filter:    filter,
+		Sort:      sort,
+	}
+
+	if total == 0 {
+		return utils.NotFoundPaginationResponse(ctx, "Users not found", userResp, meta)
+	}
+
+	return utils.SuccessPaginationResponse(ctx, "User Found", userResp, meta)
 }
