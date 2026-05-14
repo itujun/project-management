@@ -1,6 +1,8 @@
 package repositories
 
 import (
+	"time"
+
 	"github.com/itujun/project-management/config"
 	"github.com/itujun/project-management/models"
 )
@@ -9,6 +11,7 @@ type BoardRepository interface {
 	Create(board *models.Board) error
 	Update(board *models.Board) error
 	FindByPublicID(publicId string) (*models.Board, error)
+	AddMember(boardID uint, userIDs []uint) error
 }
 
 type boardRepository struct {
@@ -34,4 +37,20 @@ func (r *boardRepository) FindByPublicID(publicId string) (*models.Board, error)
 	var board models.Board
 	err := config.DB.Where("public_id = ?", publicId).First(&board).Error
 	return &board, err
+}
+
+func (r *boardRepository) AddMember(boardID uint, userIDs []uint) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+	now := time.Now()
+	var members []models.BoardMember
+	for _, useriD := range userIDs {
+		members = append(members, models.BoardMember{
+			BoardID:  int64(boardID),
+			UserID:   int64(useriD),
+			JoinedAt: now,
+		})
+	}
+	return config.DB.Create(&members).Error
 }
