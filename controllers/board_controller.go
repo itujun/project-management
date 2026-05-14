@@ -70,7 +70,7 @@ func (c *BoardController) UpdateBoard(ctx *fiber.Ctx) error {
 	return utils.SuccessResponse(ctx, "Berhasil Update Board", board)
 }
 
-func (c *BoardController) AddBoardMember(ctx *fiber.Ctx) error {
+func (c *BoardController) AddBoardMembers(ctx *fiber.Ctx) error {
 	publicID := ctx.Params("id") // ambil id board
 
 	var userIDs []string // variabel penampung id user di body
@@ -83,4 +83,19 @@ func (c *BoardController) AddBoardMember(ctx *fiber.Ctx) error {
 		return utils.BadRequestResponse(ctx, "Gagal Menambahkan Member", err.Error())
 	}
 	return utils.SuccessResponse(ctx, "Berhasil Menambahkan Member", nil)
+}
+
+func (c *BoardController) RemoveBoardMembers(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id") // ambil id board
+
+	var userIDs []string // variabel penampung id user di body
+
+	if err := ctx.BodyParser(&userIDs); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal Parsing Data", err.Error())
+	}
+
+	if err := c.service.RemoveMembers(publicID, userIDs); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal Menghapus Member", err.Error())
+	}
+	return utils.SuccessResponse(ctx, "Berhasil Menghapus Member", nil)
 }

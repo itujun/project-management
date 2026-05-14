@@ -11,7 +11,8 @@ type BoardRepository interface {
 	Create(board *models.Board) error
 	Update(board *models.Board) error
 	FindByPublicID(publicId string) (*models.Board, error)
-	AddMember(boardID uint, userIDs []uint) error
+	AddMembers(boardID uint, userIDs []uint) error
+	RemoveMembers(boardID uint, userIDs []uint) error
 }
 
 type boardRepository struct {
@@ -39,7 +40,7 @@ func (r *boardRepository) FindByPublicID(publicId string) (*models.Board, error)
 	return &board, err
 }
 
-func (r *boardRepository) AddMember(boardID uint, userIDs []uint) error {
+func (r *boardRepository) AddMembers(boardID uint, userIDs []uint) error {
 	if len(userIDs) == 0 {
 		return nil
 	}
@@ -53,4 +54,11 @@ func (r *boardRepository) AddMember(boardID uint, userIDs []uint) error {
 		})
 	}
 	return config.DB.Create(&members).Error
+}
+
+func (r *boardRepository) RemoveMembers(boardID uint, userIDs []uint) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+	return config.DB.Where("board_internal_id = ? AND user_internal_id IN (?)", boardID, userIDs).Delete(&models.BoardMember{}).Error
 }
