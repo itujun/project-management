@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"math"
+	"strconv"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/google/uuid"
@@ -98,4 +101,32 @@ func (c *BoardController) RemoveBoardMembers(ctx *fiber.Ctx) error {
 		return utils.BadRequestResponse(ctx, "Gagal Menghapus Member", err.Error())
 	}
 	return utils.SuccessResponse(ctx, "Berhasil Menghapus Member", nil)
+}
+
+func (c *BoardController) GetMyBoardPaginate(ctx *fiber.Ctx) error {
+	user := ctx.Locals("user").(*jwt.Token) // ambil context user
+	claims := user.Claims.(jwt.MapClaims)   // ambil claim user
+	userID := claims["pub_id"].(string)     // ambil id user
+
+	page, _ := strconv.Atoi(ctx.Query("page", "1"))    // default page = 1
+	limit, _ := strconv.Atoi(ctx.Query("limit", "10")) // default limit = 10
+	offset := (page - 1) * limit                       // hitung offset
+
+	filter := ctx.Query("filter", "")
+	sort := ctx.Query("sort", "")
+
+	boards, total, err := c.service.GetAllByUserPaginate(userID, filter, sort, limit, offset)
+	if err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal mengambil Data Board", err.Error())
+	}
+
+	meta := utils.PaginationMeta{
+		Page:      page,
+		Limit:     limit,
+		Total:     int(total),
+		TotalPage: int(math.Ceil(float64(total) / float64(limit))),
+		Filter:    filter,
+		Sort:      sort,
+	}
+	return utils.SuccessPaginationResponse(ctx, "Berhasil mengambil Data Board", boards, meta)
 }

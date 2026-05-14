@@ -13,7 +13,7 @@ type BoardRepository interface {
 	FindByPublicID(publicId string) (*models.Board, error)
 	AddMembers(boardID uint, userIDs []uint) error
 	RemoveMembers(boardID uint, userIDs []uint) error
-	FindAllByUserPaginate(userPublicID, filter, sort string, limit, offset int)
+	FindAllByUserPaginate(userPublicID, filter, sort string, limit, offset int) ([]models.Board, int64, error)
 }
 
 type boardRepository struct {
@@ -68,7 +68,8 @@ func (r *boardRepository) FindAllByUserPaginate(userPublicID, filter, sort strin
 	var board []models.Board
 	var total int64
 
-	query := config.DB.Model(&models.Board{}).
+	query := config.DB.
+		Model(&models.Board{}).
 		Where("owner_public_id = ? OR internal_id IN ("+
 			"SELECT board_members.board_internal_id FROM board_members "+
 			"JOIN users ON users.internal_id = board_members.user_internal_id "+
@@ -90,6 +91,10 @@ func (r *boardRepository) FindAllByUserPaginate(userPublicID, filter, sort strin
 		query = query.Order(sort)
 	} else {
 		query = query.Order("created_at DESC")
+	}
+
+	if err := query.Limit(limit).Offset(offset).Find(&board).Error; err != nil {
+		return nil, 0, err
 	}
 
 	return board, total, nil
