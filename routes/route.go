@@ -50,4 +50,5 @@ func Setup(
 
 	listGroup := api.Group("/lists")
 	listGroup.Post("/", lc.CreateList)
+	listGroup.Put("/:id", lc.UpdateList)
 }

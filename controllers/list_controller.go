@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
 	"github.com/itujun/project-management/utils"
@@ -24,4 +25,35 @@ func (c *ListController) CreateList(ctx *fiber.Ctx) error {
 		return utils.BadRequestResponse(ctx, "Gagal Membuat List", err.Error())
 	}
 	return utils.SuccessResponse(ctx, "Berhasil Membuat List", list)
+}
+
+func (c *ListController) UpdateList(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id")
+	list := new(models.List)
+
+	if err := ctx.BodyParser(list); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal Parsing Data", err.Error())
+	}
+
+	if _, err := uuid.Parse(publicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+
+	existingList, err := c.service.GetByPublicID(publicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "List Not Found", err.Error())
+	}
+	list.InternalID = existingList.InternalID
+	list.PublicID = existingList.PublicID
+
+	if err := c.service.Update(list); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal Update List", err.Error())
+	}
+
+	updatedList, err := c.service.GetByPublicID(publicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "List Not Found", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil Update List", updatedList)
 }
