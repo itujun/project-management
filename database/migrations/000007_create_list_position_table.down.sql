@@ -1,0 +1,1 @@
+DROP TBALE IF EXISTS list_piositions;
