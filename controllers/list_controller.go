@@ -71,3 +71,20 @@ func (c *ListController) GetListOnBoard(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil Mengambil Lists", lists)
 }
+
+func (c *ListController) DeleteList(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id")
+	if _, err := uuid.Parse(publicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+
+	list, err := c.service.GetByPublicID(publicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "List Not Found", err.Error())
+	}
+
+	if err := c.service.Delete(uint(list.InternalID)); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal Menghapus List", err.Error())
+	}
+	return utils.SuccessResponse(ctx, "Berhasil Menghapus List", publicID)
+}
