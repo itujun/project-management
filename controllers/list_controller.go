@@ -88,3 +88,32 @@ func (c *ListController) DeleteList(ctx *fiber.Ctx) error {
 	}
 	return utils.SuccessResponse(ctx, "Berhasil Menghapus List", publicID)
 }
+
+func (c *ListController) UpdateListPositions(ctx *fiber.Ctx) error {
+	boardID := ctx.Params("board_id")
+
+	if _, err := uuid.Parse(boardID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid Board ID format", err.Error())
+	}
+
+	var positionUUID []uuid.UUID
+	if err := ctx.BodyParser(&positionUUID); err != nil {
+		// jika gagal, coba parse sebagai array of string
+		var positionString []string
+		if err := ctx.BodyParser(&positionString); err != nil {
+			return utils.BadRequestResponse(ctx, "Invalid position format", err.Error())
+		}
+		// konversi string ke UUID
+		for _, str := range positionString {
+			uid, err := uuid.Parse(str)
+			if err != nil {
+				return utils.BadRequestResponse(ctx, "Invalid position format", err.Error())
+			}
+			positionUUID = append(positionUUID, uid)
+		}
+	}
+	if err := c.service.UpdatePositions(boardID, positionUUID); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Failed to update list positions", err.Error())
+	}
+	return utils.SuccessResponse(ctx, "Berhasil Update Posisi Lists", nil)
+}
