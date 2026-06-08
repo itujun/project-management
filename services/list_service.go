@@ -55,6 +55,9 @@ func (s *listService) GetByBoardID(boardPublidID string) (*ListWithOrder, error)
 		return nil, errors.New("failed to get list : " + err.Error())
 	}
 
+	fmt.Println("Position:", position)
+	fmt.Println("Lists:", lists)
+
 	//sorting by position
 	orderedLists := utils.SortListsByPosition(lists, position)
 

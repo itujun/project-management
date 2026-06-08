@@ -57,3 +57,17 @@ func (c *ListController) UpdateList(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil Update List", updatedList)
 }
+
+func (c *ListController) GetListOnBoard(ctx *fiber.Ctx) error {
+	boardPublicID := ctx.Params("board_id")
+	if _, err := uuid.Parse(boardPublicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid Board ID format", err.Error())
+	}
+
+	lists, err := c.service.GetByBoardID(boardPublicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "Lists Not Found", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil Mengambil Lists", lists)
+}
