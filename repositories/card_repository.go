@@ -1,14 +1,20 @@
 package repositories
 
 import (
+	"fmt"
+
 	"github.com/itujun/project-management/config"
 	"github.com/itujun/project-management/models"
+	"gorm.io/gorm"
 )
 
 type CardRepository interface {
 	Create(card *models.Card) error
 	Update(card *models.Card) error
 	Delete(cardID uint) error
+	FindByID(id uint) (*models.Card, error)
+	FindByPublicID(publicID string) (*models.Card, error)
+	FindByListID(listID uint) ([]models.Card, error)
 }
 
 type cardRepository struct {
@@ -28,4 +34,26 @@ func (r *cardRepository) Update(card *models.Card) error {
 
 func (r *cardRepository) Delete(cardID uint) error {
 	return config.DB.Delete(&models.Card{}, cardID).Error
+}
+
+func (r *cardRepository) FindByID(id uint) (*models.Card, error) {
+	var card models.Card
+	err := config.DB.Preload("Labels").Preload("Assigness").First(&card, id).Error
+	return &card, err
+}
+
+func (r *cardRepository) FindByPublicID(publicID string) (*models.Card, error) {
+	var card models.Card
+	if err := config.DB.Preload("Assignees.User", func(tx *gorm.DB) *gorm.DB {
+		return tx.Select("internal_id", "public_id", "name", "email")
+	}).Preload("Attachments").Where("public_id = ?", publicID).First(&card).Error; err != nil {
+		return nil, err
+	}
+
+	baseUrl := config.AppConfig.AppUrl
+
+	for i := range card.Attachments {
+		card.Attachments[i].FileURL = fmt.Sprintf("%s/files/%s", baseUrl, card.Attachments[i].File)
+	}
+	return &card, nil
 }

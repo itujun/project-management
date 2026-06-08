@@ -26,6 +26,7 @@ type Config struct {
 	JWTSecret       string
 	JWTRefreshToken string
 	JWTExpire       string
+	AppUrl          string
 }
 
 func LoadEnv() {
@@ -44,6 +45,7 @@ func LoadEnv() {
 		JWTSecret:       getEnv("JWT_SECRET", "rahasia"),
 		JWTExpire:       getEnv("JWT_EXPIRY", "6h"),
 		JWTRefreshToken: getEnv("JWT_REFRESH_TOKEN", "24h"),
+		AppUrl:          getEnv("APP_URL", "http://localhost:3030"),
 	}
 }
 
