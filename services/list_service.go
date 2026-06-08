@@ -49,6 +49,9 @@ func (s *listService) GetByBoardID(boardPublidID string) (*ListWithOrder, error)
 	if err != nil {
 		return nil, errors.New("failed to get list order : " + err.Error())
 	}
+	if len(position) == 0 {
+		return nil, errors.New("failed to get list order")
+	}
 
 	lists, err := s.listRepo.FindByBoardID(boardPublidID)
 	if err != nil {
