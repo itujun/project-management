@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
 	"github.com/itujun/project-management/utils"
@@ -43,4 +44,39 @@ func (c *CardController) CreateCard(ctx *fiber.Ctx) error {
 	}
 
 	return utils.SuccessResponse(ctx, "Berhasil membuat card", card)
+}
+
+func (c *CardController) UpdateCard(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id")
+
+	type updateCardRequest struct {
+		ListPublicID string     `json:"list_id"`
+		Title        string     `json:"title"`
+		Description  string     `json:"description"`
+		DueDate      *time.Time `json:"due_date"`
+		Position     int        `json:"position"`
+	}
+
+	var req updateCardRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return utils.BadRequestResponse(ctx, "Gagal parsing data", err.Error())
+	}
+
+	if _, err := uuid.Parse(publicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+
+	card := &models.Card{
+		Title:       req.Title,
+		Description: req.Description,
+		DueDate:     req.DueDate,
+		Position:    req.Position,
+		PublicID:    uuid.MustParse(publicID),
+	}
+
+	if err := c.service.Update(card, req.ListPublicID); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal mengupdate card", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil mengupdate card", card)
 }
