@@ -80,3 +80,22 @@ func (c *CardController) UpdateCard(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil mengupdate card", card)
 }
+
+func (c *CardController) DeleteCard(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id")
+
+	if _, err := uuid.Parse(publicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid ID format", err.Error())
+	}
+
+	card, err := c.service.GetByPublicID(publicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "Card Not Found", err.Error())
+	}
+
+	if err := c.service.Delete(uint(card.InternalID)); err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Gagal menghapus card", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Berhasil menghapus card", nil)
+}
