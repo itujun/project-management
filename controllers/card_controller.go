@@ -99,3 +99,17 @@ func (c *CardController) DeleteCard(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Berhasil menghapus card", nil)
 }
+
+func (c *CardController) GetCardDetail(ctx *fiber.Ctx) error {
+	cardPublicID := ctx.Params("id")
+
+	card, err := c.service.GetByPublicID(cardPublicID)
+	if err != nil {
+		return utils.InternalServerErrorResponse(ctx, "Error saat mengambil data", err.Error())
+	}
+	if card == nil {
+		return utils.NotFoundResponse(ctx, "Card Not Found", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Card Found", card)
+}
