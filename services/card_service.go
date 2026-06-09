@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/models/types"
 	"github.com/itujun/project-management/repositories"
+	"gorm.io/gorm"
 )
 
 type CardService interface {
@@ -94,6 +96,100 @@ func (s *cardService) Create(card *models.Card, listPublicID string) error {
 
 	// 7. Commit transaksi
 	if err := tx.Commit().Error; err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return nil
+}
+
+func (s *cardService) Update(card *models.Card, listPublicID string) error {
+	// ambil card lama
+	existingCard, err := s.cardRepo.FindByPublicID(card.PublicID.String())
+	if err != nil {
+		return fmt.Errorf("card not found: %w", err)
+	}
+
+	// ambil list baru
+	newList, err := s.listRepo.FindByPublicID(listPublicID)
+	if err != nil {
+		return fmt.Errorf("list not found: %w", err)
+	}
+
+	// mulai transaksi
+	tx := config.DB.Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+			panic(r)
+		}
+	}()
+
+	// jika pindah list, maka hapus dari posisi lama, lalu tambahkan ke list baru
+	if existingCard.ListID != newList.InternalID {
+		// hapus dari posisi lama
+		var oldPosition models.CardPosition
+		if err := tx.Where("list_internal_id = ?", existingCard.ListID).
+			First(&oldPosition).Error; err != nil {
+			filtered := make(types.UUIDArray, 0, len(oldPosition.CardOrder))
+			for _, id := range oldPosition.CardOrder {
+				if id != existingCard.PublicID {
+					filtered = append(filtered, id)
+				}
+			}
+			// update
+			if err := tx.Model(&models.CardPosition{}).
+				Where("internal_id = ?", oldPosition.InternalID).
+				Update("card_order", types.UUIDArray(filtered)).Error; err != nil {
+				tx.Rollback()
+				return fmt.Errorf("failed to update old card position: %w", err)
+			}
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			tx.Rollback()
+			return fmt.Errorf("failed to find old card position: %w", err)
+		}
+		// tambah ke list baru
+		var newPosition models.CardPosition
+		res := tx.Where("list_internal_id = ?", newList.InternalID).
+			First(&newPosition)
+		if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+			// buat baru jika belum ada
+			newPosition = models.CardPosition{
+				PublicID:  uuid.New(),
+				ListID:    newList.InternalID,
+				CardOrder: types.UUIDArray{existingCard.PublicID},
+			}
+			if err := tx.Create(&newPosition).Error; err != nil {
+				tx.Rollback()
+				return fmt.Errorf("failed to create new card position: %w", err)
+			}
+		} else if res.Error == nil {
+			// update/tambahkan jika sudah ada
+			updateOrder := append(newPosition.CardOrder, existingCard.PublicID)
+			if err := tx.Model(&models.CardPosition{}).
+				Where("internal_id = ?", newPosition.InternalID).
+				Update("card_order", types.UUIDArray(updateOrder)).Error; err != nil {
+				tx.Rollback()
+				return fmt.Errorf("failed to update new card position: %w", err)
+			}
+		} else {
+			tx.Rollback()
+			return fmt.Errorf("failed to find new card position: %w", err)
+		}
+	}
+
+	// update data card
+	card.InternalID = existingCard.InternalID
+	card.PublicID = existingCard.PublicID
+	card.ListID = newList.InternalID
+
+	if err := tx.Save(card).Error; err != nil {
+		tx.Rollback()
+		return fmt.Errorf("failed to update card: %w", err)
+	}
+
+	// commit transaksi
+	if err := tx.Commit().Error; err != nil {
+		tx.Rollback()
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
