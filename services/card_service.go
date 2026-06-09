@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -200,9 +201,9 @@ func (s *cardService) Delete(id uint) error {
 	return s.cardRepo.Delete(id)
 }
 
-func (s *cardService) GetByID(listPublicID uint) (*models.Card, error) {
+func (s *cardService) GetByListID(listPublicID string) ([]models.Card, error) {
 	// verifikasi list tersedia
-	list, err := s.listRepo.FindByID(listPublicID)
+	list, err := s.listRepo.FindByPublicID(listPublicID)
 	if err != nil {
 		return nil, fmt.Errorf("list not found: %w", err)
 	}
@@ -220,7 +221,46 @@ func (s *cardService) GetByID(listPublicID uint) (*models.Card, error) {
 	}
 
 	// urutkan card berdasarkan posisi / sorting
-	if position != nil && len (position.CardOrder) > 0 {
-		cards = 
+	if position != nil && len(position.CardOrder) > 0 {
+		cards = sortCardByPosition(cards, position.CardOrder)
 	}
+	return cards, nil
+}
+
+func sortCardByPosition(cards []models.Card, order []uuid.UUID) []models.Card {
+	// buat map untuk perncarian cepat
+	orderMap := make(map[uuid.UUID]int)
+	for i, id := range order {
+		orderMap[id] = i
+	}
+
+	defaultIndex := len(order)
+
+	// sorting slice
+	sort.SliceStable(cards, func(i, j int) bool {
+		idxI, okI := orderMap[cards[i].PublicID]
+		if !okI {
+			idxI = defaultIndex
+		}
+
+		idxJ, okJ := orderMap[cards[j].PublicID]
+		if !okJ {
+			idxJ = defaultIndex
+		}
+
+		if idxI == idxJ {
+			return cards[i].CreatedAt.Before(cards[j].CreatedAt)
+		}
+
+		return idxI < idxJ
+	})
+	return cards
+}
+
+func (s *cardService) GetByID(id uint) (*models.Card, error) {
+	return s.cardRepo.FindByID(id)
+}
+
+func (s *cardService) GetByPublicID(publicID string) (*models.Card, error) {
+	return s.cardRepo.FindByPublicID(publicID)
 }

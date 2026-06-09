@@ -14,7 +14,7 @@ type CardRepository interface {
 	Delete(cardID uint) error
 	FindByID(id uint) (*models.Card, error)
 	FindByPublicID(publicID string) (*models.Card, error)
-	FindByListID(listID uint) ([]models.Card, error)
+	FindByListID(listID string) ([]models.Card, error)
 
 	FindCardPositionByListID(id int64) (*models.CardPosition, error)
 	UpdatePosition(listID string, position []string) error
@@ -61,7 +61,7 @@ func (r *cardRepository) FindByPublicID(publicID string) (*models.Card, error) {
 	return &card, nil
 }
 
-func (r *cardRepository) FindByListID(listID uint) ([]models.Card, error) {
+func (r *cardRepository) FindByListID(listID string) ([]models.Card, error) {
 	var cards []models.Card
 	err := config.DB.Joins("JOIN lists ON lists.internal_id = cards.list_id").
 		Where("lists.public_id = ?", listID).
