@@ -38,8 +38,13 @@ func main() {
 	listService := services.NewListService(listRepo, boardRepo, listPosRepo)
 	listController := controllers.NewListController(listService)
 
+	// card
+	cardRepo := repositories.NewCardRepository()
+	cardService := services.NewCardService(cardRepo, listRepo, userRepo)
+	cardController := controllers.NewCardController(cardService)
+
 	// routes
-	routes.Setup(app, userController, boardController, listController)
+	routes.Setup(app, userController, boardController, listController, cardController)
 
 	port := config.AppConfig.AppPort
 	log.Println("Server is running on port :", port)
