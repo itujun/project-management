@@ -195,3 +195,32 @@ func (s *cardService) Update(card *models.Card, listPublicID string) error {
 
 	return nil
 }
+
+func (s *cardService) Delete(id uint) error {
+	return s.cardRepo.Delete(id)
+}
+
+func (s *cardService) GetByID(listPublicID uint) (*models.Card, error) {
+	// verifikasi list tersedia
+	list, err := s.listRepo.FindByID(listPublicID)
+	if err != nil {
+		return nil, fmt.Errorf("list not found: %w", err)
+	}
+
+	// ambil card position
+	position, err := s.cardRepo.FindCardPositionByListID(list.InternalID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find card position: %w", err)
+	}
+
+	// ambil semua card di list tersebut
+	cards, err := s.cardRepo.FindByListID(listPublicID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find cards by list ID: %w", err)
+	}
+
+	// urutkan card berdasarkan posisi / sorting
+	if position != nil && len (position.CardOrder) > 0 {
+		cards = 
+	}
+}
