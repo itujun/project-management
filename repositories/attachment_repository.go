@@ -1,6 +1,8 @@
 package repositories
 
 import (
+	"errors"
+
 	"github.com/google/uuid"
 	"github.com/itujun/project-management/models"
 	"gorm.io/gorm"
@@ -10,6 +12,7 @@ type AttachmentRepository interface {
 	FindByPublicID(cardPublicId string) ([]models.CardAttachment, error)
 	Create(attachment *models.CardAttachment) error
 	DeleteByPublicID(pubId uuid.UUID) error
+	GetByPublicID(pubId uuid.UUID) (*models.CardAttachment, error)
 }
 
 type attachmentRepository struct {
@@ -41,4 +44,15 @@ func (r *attachmentRepository) Create(attachment *models.CardAttachment) error {
 
 func (r *attachmentRepository) DeleteByPublicID(pubId uuid.UUID) error {
 	return r.db.Where("public_id = ?", pubId).Delete(&models.CardAttachment{}).Error
+}
+
+func (r *attachmentRepository) GetByPublicID(pubId uuid.UUID) (*models.CardAttachment, error) {
+	var att models.CardAttachment
+	if err := r.db.Where("public_id = ?", pubId).First(&att).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &att, nil
 }
