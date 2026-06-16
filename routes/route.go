@@ -62,5 +62,5 @@ func Setup(
 	cardGroup.Put("/:id", cc.UpdateCard)
 	cardGroup.Delete("/:id", cc.DeleteCard)
 	cardGroup.Get("/:id", cc.GetCardDetail)
-
+	// card attachment
 }
