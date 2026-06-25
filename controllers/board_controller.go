@@ -130,3 +130,56 @@ func (c *BoardController) GetMyBoardPaginate(ctx *fiber.Ctx) error {
 	}
 	return utils.SuccessPaginationResponse(ctx, "Berhasil mengambil Data Board", boards, meta)
 }
+
+func (c *BoardController) GetBoardPaginate(ctx *fiber.Ctx) error {
+	user := ctx.Locals("user").(*jwt.Token)
+	claims := user.Claims.(jwt.MapClaims)
+
+	role, ok := claims["role"].(string)
+	if !ok {
+		return utils.UnauthorizedResponse(ctx, "Unauthorized", "invalid role")
+	}
+
+	if role != "admin" {
+		return utils.ForbiddenResponse(ctx, "Forbidden", "only admin can access this endpoint")
+	}
+
+	page, _ := strconv.Atoi(ctx.Query("page", "1"))
+	limit, _ := strconv.Atoi(ctx.Query("limit", "10"))
+
+	if page < 1 {
+		page = 1
+	}
+
+	if limit < 1 {
+		limit = 10
+	}
+
+	offset := (page - 1) * limit
+
+	filter := ctx.Query("filter", "")
+	sort := ctx.Query("sort", "")
+
+	boards, total, err := c.service.GetAllPaginate(filter, sort, limit, offset)
+	if err != nil {
+		return utils.InternalServerErrorResponse(
+			ctx,
+			"Gagal mengambil data board",
+			err.Error(),
+		)
+	}
+
+	meta := utils.PaginationMeta{
+		Page:      page,
+		Limit:     limit,
+		Total:     int(total),
+		TotalPage: int(math.Ceil(float64(total) / float64(limit))),
+	}
+
+	return utils.SuccessPaginationResponse(
+		ctx,
+		"Berhasil mengambil data board",
+		boards,
+		meta,
+	)
+}

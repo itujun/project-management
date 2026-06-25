@@ -109,3 +109,12 @@ func InternalServerErrorResponse(c *fiber.Ctx, message string, err string) error
 		Error:        err,
 	})
 }
+
+func ForbiddenResponse(c *fiber.Ctx, message string, err string) error {
+	return c.Status(fiber.StatusForbidden).JSON(Response{
+		Status:       "Error Forbidden",
+		ResponseCode: fiber.StatusForbidden,
+		Message:      message,
+		Error:        err,
+	})
+}

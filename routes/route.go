@@ -47,6 +47,7 @@ func Setup(
 	boardGroup.Put("/:id", bc.UpdateBoard)
 	boardGroup.Post("/:id/members", bc.AddBoardMembers)
 	boardGroup.Delete("/:id/members", bc.RemoveBoardMembers)
+	boardGroup.Get("/", bc.GetBoardPaginate)
 	boardGroup.Get("/my", bc.GetMyBoardPaginate)
 	boardGroup.Get("/:board_id/lists", lc.GetListOnBoard)
 	boardGroup.Put("/:board_id/positions", lc.UpdateListPositions)

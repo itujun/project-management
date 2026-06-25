@@ -14,6 +14,7 @@ type BoardRepository interface {
 	AddMembers(boardID uint, userIDs []uint) error
 	RemoveMembers(boardID uint, userIDs []uint) error
 	FindAllByUserPaginate(userPublicID, filter, sort string, limit, offset int) ([]models.Board, int64, error)
+	FindAllPaginate(filter, sort string, limit, offset int) ([]models.Board, int64, error)
 }
 
 type boardRepository struct {
@@ -98,4 +99,38 @@ func (r *boardRepository) FindAllByUserPaginate(userPublicID, filter, sort strin
 	}
 
 	return board, total, nil
+}
+
+func (r *boardRepository) FindAllPaginate(filter, sort string, limit, offset int) ([]models.Board, int64, error) {
+	var boards []models.Board
+	var total int64
+
+	query := config.DB.Model(&models.Board{})
+
+	// filtering
+	if filter != "" {
+		filterPattern := "%" + filter + "%"
+		query = query.Where("title ILIKE ?", filterPattern)
+	}
+
+	// total data
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// sorting
+	if sort != "" {
+		query = query.Order(sort)
+	} else {
+		query = query.Order("created_at DESC")
+	}
+
+	if err := query.
+		Limit(limit).
+		Offset(offset).
+		Find(&boards).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return boards, total, nil
 }
