@@ -63,7 +63,7 @@ func Setup(
 	cardGroup.Delete("/:id", cc.DeleteCard)
 	cardGroup.Get("/:id", cc.GetCardDetail)
 	// card attachment
-	cardGroup.Post(":id/attachments", cc.UploadAttachment)                        //upload
-	cardGroup.Get(":id/attachments", cc.GetAttachment)                            //get list attachemnts
-	cardGroup.Delete("/:card_id/attachments/:attachment_id", cc.DeleteAttachment) //delete
+	// cardGroup.Post(":id/attachments", cc.UploadAttachment)                        //upload
+	// cardGroup.Get(":id/attachments", cc.GetAttachment)                            //get list attachemnts
+	// cardGroup.Delete("/:card_id/attachments/:attachment_id", cc.DeleteAttachment) //delete
 }
