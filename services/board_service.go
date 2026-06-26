@@ -13,6 +13,7 @@ type BoardService interface {
 	UpdateBoard(board *models.Board) error
 	GetBoardByPublicID(id string) (*models.Board, error)
 	AddMembers(boardPublicID string, userPublicIDs []string) error
+	GetMembers(boardPublicID string) ([]models.User, error)
 	RemoveMembers(boardPublicID string, userPublicIDs []string) error
 	GetAllByUserPaginate(userID, filter, sort string, limit, offset int) ([]models.Board, int64, error)
 	GetAllPaginate(filter, sort string, limit, offset int) ([]models.Board, int64, error)
@@ -130,4 +131,14 @@ func (s *boardService) GetAllByUserPaginate(userID, filter, sort string, limit, 
 
 func (s *boardService) GetAllPaginate(filter, sort string, limit, offset int) ([]models.Board, int64, error) {
 	return s.boardRepo.FindAllPaginate(filter, sort, limit, offset)
+}
+
+func (s *boardService) GetMembers(boardPublicID string) ([]models.User, error) {
+	// pastikan board ada
+	_, err := s.boardRepo.FindByPublicID(boardPublicID)
+	if err != nil {
+		return nil, errors.New("board not found")
+	}
+
+	return s.boardMemberRepo.GetMembers(boardPublicID)
 }

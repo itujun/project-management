@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"math"
 	"strconv"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/itujun/project-management/models"
 	"github.com/itujun/project-management/services"
 	"github.com/itujun/project-management/utils"
+	"gorm.io/gorm"
 )
 
 type BoardController struct {
@@ -181,5 +183,80 @@ func (c *BoardController) GetBoardPaginate(ctx *fiber.Ctx) error {
 		"Berhasil mengambil data board",
 		boards,
 		meta,
+	)
+}
+
+func (c *BoardController) GetBoardByID(ctx *fiber.Ctx) error {
+	// Ambil data user dari JWT
+	user := ctx.Locals("user").(*jwt.Token)
+	claims := user.Claims.(jwt.MapClaims)
+
+	role, ok := claims["role"].(string)
+	if !ok {
+		return utils.UnauthorizedResponse(
+			ctx,
+			"Unauthorized",
+			"invalid role",
+		)
+	}
+
+	// Hanya admin yang boleh mengakses
+	if role != "admin" {
+		return utils.ForbiddenResponse(
+			ctx,
+			"Forbidden",
+			"only admin can access this resource",
+		)
+	}
+
+	boardID := ctx.Params("id")
+	if boardID == "" {
+		return utils.BadRequestResponse(
+			ctx,
+			"Board ID is required",
+			"missing board id",
+		)
+	}
+
+	board, err := c.service.GetBoardByPublicID(boardID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return utils.NotFoundResponse(
+				ctx,
+				"Board not found",
+				err.Error(),
+			)
+		}
+
+		return utils.InternalServerErrorResponse(
+			ctx,
+			"Failed to get board",
+			err.Error(),
+		)
+	}
+
+	return utils.SuccessResponse(
+		ctx,
+		"Successfully get board",
+		board,
+	)
+}
+
+func (c *BoardController) GetBoardMembers(ctx *fiber.Ctx) error {
+	publicID := ctx.Params("id")
+
+	members, err := c.service.GetMembers(publicID)
+	if err != nil {
+		return utils.NotFoundResponse(
+			ctx,
+			"Board Not Found",
+			err.Error(),
+		)
+	}
+
+	return utils.SuccessResponse(
+		ctx,
+		"Berhasil Mengambil Member Board",
+		members,
 	)
 }

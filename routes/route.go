@@ -44,7 +44,9 @@ func Setup(
 
 	boardGroup := api.Group("/boards")
 	boardGroup.Post("/", bc.CreateBoard)
+	boardGroup.Get("/:id", bc.GetBoardByID)
 	boardGroup.Put("/:id", bc.UpdateBoard)
+	boardGroup.Get("/:id/members", bc.GetBoardMembers)
 	boardGroup.Post("/:id/members", bc.AddBoardMembers)
 	boardGroup.Delete("/:id/members", bc.RemoveBoardMembers)
 	boardGroup.Get("/", bc.GetBoardPaginate)
