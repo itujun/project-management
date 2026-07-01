@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -39,6 +40,7 @@ func (c *CardController) CreateCard(ctx *fiber.Ctx) error {
 		Position:    req.Position,
 	}
 
+	fmt.Println("rq listid: ", req)
 	if err := c.service.Create(card, req.ListPublicID); err != nil {
 		return utils.InternalServerErrorResponse(ctx, "Gagal membuat card", err.Error())
 	}
@@ -112,4 +114,19 @@ func (c *CardController) GetCardDetail(ctx *fiber.Ctx) error {
 	}
 
 	return utils.SuccessResponse(ctx, "Card Found", card)
+}
+
+func (c *CardController) GetCardsByListID(ctx *fiber.Ctx) error {
+	listPublicID := ctx.Params("id")
+
+	if _, err := uuid.Parse(listPublicID); err != nil {
+		return utils.BadRequestResponse(ctx, "Invalid List ID", err.Error())
+	}
+
+	cards, err := c.service.GetByListID(listPublicID)
+	if err != nil {
+		return utils.NotFoundResponse(ctx, "Cards Not Found", err.Error())
+	}
+
+	return utils.SuccessResponse(ctx, "Success", cards)
 }

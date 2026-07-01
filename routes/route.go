@@ -58,6 +58,7 @@ func Setup(
 	listGroup.Post("/", lc.CreateList)
 	listGroup.Put("/:id", lc.UpdateList)
 	listGroup.Delete("/:id", lc.DeleteList)
+	listGroup.Get("/:id/cards", cc.GetCardsByListID)
 
 	//card
 	cardGroup := api.Group("/cards")

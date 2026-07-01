@@ -61,12 +61,16 @@ func (r *cardRepository) FindByPublicID(publicID string) (*models.Card, error) {
 	return &card, nil
 }
 
-func (r *cardRepository) FindByListID(listID string) ([]models.Card, error) {
+func (r *cardRepository) FindByListID(listPublicID string) ([]models.Card, error) {
+
 	var cards []models.Card
-	err := config.DB.Joins("JOIN lists ON lists.internal_id = cards.list_id").
-		Where("lists.public_id = ?", listID).
-		Order("positions ASC").
+
+	err := config.DB.
+		Joins("JOIN lists ON lists.internal_id = cards.list_internal_id").
+		Where("lists.public_id = ?", listPublicID).
+		Order("position ASC").
 		Find(&cards).Error
+
 	return cards, err
 }
 
