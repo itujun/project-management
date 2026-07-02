@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/itujun/project-management/config"
@@ -76,8 +77,15 @@ func (r *cardRepository) FindByListID(listPublicID string) ([]models.Card, error
 
 func (r *cardRepository) FindCardPositionByListID(id int64) (*models.CardPosition, error) {
 	var position models.CardPosition
-	err := config.DB.Where("list_internal_id = ?", id).
+
+	err := config.DB.
+		Where("list_internal_id = ?", id).
 		First(&position).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+
 	if err != nil {
 		return nil, err
 	}

@@ -211,7 +211,11 @@ func (s *cardService) GetByListID(listPublicID string) ([]models.Card, error) {
 	// ambil card position
 	position, err := s.cardRepo.FindCardPositionByListID(list.InternalID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to find card position: %w", err)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			position = nil
+		} else {
+			return nil, fmt.Errorf("failed to find card position: %w", err)
+		}
 	}
 
 	// ambil semua card di list tersebut
