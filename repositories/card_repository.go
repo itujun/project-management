@@ -19,6 +19,14 @@ type CardRepository interface {
 
 	FindCardPositionByListID(id int64) (*models.CardPosition, error)
 	UpdatePosition(listID string, position []string) error
+
+	GetAssignees(cardID int64) ([]models.CardAssignee, error)
+
+	ReplaceAssignees(
+		tx *gorm.DB,
+		cardID int64,
+		userIDs []int64,
+	) error
 }
 
 type cardRepository struct {
@@ -96,4 +104,45 @@ func (r *cardRepository) UpdatePosition(listID string, position []string) error 
 	return config.DB.Model(&models.CardPosition{}).
 		Where("list_internal_id = (SELECT internal_id FROM lists WHERE public_id = ?)", listID).
 		Update("card_order", position).Error
+}
+
+func (r *cardRepository) GetAssignees(cardID int64) ([]models.CardAssignee, error) {
+
+	var assignees []models.CardAssignee
+
+	err := config.DB.
+		Preload("User").
+		Where("card_internal_id = ?", cardID).
+		Find(&assignees).Error
+
+	return assignees, err
+}
+
+func (r *cardRepository) ReplaceAssignees(
+	tx *gorm.DB,
+	cardID int64,
+	userIDs []int64,
+) error {
+
+	if err := tx.
+		Where("card_internal_id = ?", cardID).
+		Delete(&models.CardAssignee{}).Error; err != nil {
+		return err
+	}
+
+	if len(userIDs) == 0 {
+		return nil
+	}
+
+	assignees := make([]models.CardAssignee, 0)
+
+	for _, id := range userIDs {
+
+		assignees = append(assignees, models.CardAssignee{
+			CardID: cardID,
+			UserID: id,
+		})
+	}
+
+	return tx.Create(&assignees).Error
 }

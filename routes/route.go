@@ -66,6 +66,10 @@ func Setup(
 	cardGroup.Put("/:id", cc.UpdateCard)
 	cardGroup.Delete("/:id", cc.DeleteCard)
 	cardGroup.Get("/:id", cc.GetCardDetail)
+
+	cardGroup.Get("/:id/assignees", cc.GetAssignees)
+	cardGroup.Post("/:id/assignees", cc.UpdateAssignees)
+
 	// card attachment
 	// cardGroup.Post(":id/attachments", cc.UploadAttachment)                        //upload
 	// cardGroup.Get(":id/attachments", cc.GetAttachment)                            //get list attachemnts

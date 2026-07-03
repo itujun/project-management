@@ -22,6 +22,15 @@ type CardService interface {
 	GetByListID(listPublicID string) ([]models.Card, error)
 	GetByID(id uint) (*models.Card, error)
 	GetByPublicID(publicID string) (*models.Card, error)
+
+	UpdateAssignees(
+		cardPublicID string,
+		userPublicIDs []string,
+	) error
+
+	GetAssignees(
+		cardPublicID string,
+	) ([]models.CardAssignee, error)
 }
 
 type cardService struct {
@@ -267,4 +276,53 @@ func (s *cardService) GetByID(id uint) (*models.Card, error) {
 
 func (s *cardService) GetByPublicID(publicID string) (*models.Card, error) {
 	return s.cardRepo.FindByPublicID(publicID)
+}
+
+func (s *cardService) UpdateAssignees(
+	cardPublicID string,
+	userPublicIDs []string,
+) error {
+
+	card, err := s.cardRepo.FindByPublicID(cardPublicID)
+	if err != nil {
+		return err
+	}
+
+	userIDs := []int64{}
+
+	for _, id := range userPublicIDs {
+
+		user, err := s.userRepo.FindByPublicID(id)
+		if err != nil {
+			return err
+		}
+
+		userIDs = append(userIDs, user.InternalID)
+	}
+
+	tx := config.DB.Begin()
+
+	if err := s.cardRepo.ReplaceAssignees(
+		tx,
+		card.InternalID,
+		userIDs,
+	); err != nil {
+
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit().Error
+}
+
+func (s *cardService) GetAssignees(
+	cardPublicID string,
+) ([]models.CardAssignee, error) {
+
+	card, err := s.cardRepo.FindByPublicID(cardPublicID)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.cardRepo.GetAssignees(card.InternalID)
 }

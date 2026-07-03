@@ -130,3 +130,61 @@ func (c *CardController) GetCardsByListID(ctx *fiber.Ctx) error {
 
 	return utils.SuccessResponse(ctx, "Success", cards)
 }
+
+type updateAssigneeRequest struct {
+	UserID []string `json:"user_id"`
+}
+
+func (c *CardController) UpdateAssignees(ctx *fiber.Ctx) error {
+
+	cardID := ctx.Params("id")
+
+	var req updateAssigneeRequest
+
+	if err := ctx.BodyParser(&req); err != nil {
+		return utils.BadRequestResponse(
+			ctx,
+			"Invalid request",
+			err.Error(),
+		)
+	}
+
+	if err := c.service.UpdateAssignees(
+		cardID,
+		req.UserID,
+	); err != nil {
+
+		return utils.InternalServerErrorResponse(
+			ctx,
+			"Failed update assignee",
+			err.Error(),
+		)
+	}
+
+	return utils.SuccessResponse(
+		ctx,
+		"Success",
+		nil,
+	)
+}
+
+func (c *CardController) GetAssignees(ctx *fiber.Ctx) error {
+
+	cardID := ctx.Params("id")
+
+	assignees, err := c.service.GetAssignees(cardID)
+
+	if err != nil {
+		return utils.InternalServerErrorResponse(
+			ctx,
+			"Failed",
+			err.Error(),
+		)
+	}
+
+	return utils.SuccessResponse(
+		ctx,
+		"Success",
+		assignees,
+	)
+}
